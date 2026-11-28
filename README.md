@@ -1,68 +1,114 @@
 # From Social Buzz to Box Office
 
-Social media analytics for cinema programming. A cinema chain is a retailer whose shelf space is screens and showtimes and whose margin comes mostly from concessions. This project asks which social signals — text, poster imagery and audience networks — tell an exhibitor which films will over- or under-deliver, beyond the studio facts it already has.
+**Can social signals improve cinema programming decisions?**
+
+Across 3,367 theatrical releases, models using only pre-release information reached **0.71 ROC-AUC** in predicting which films earn at least 2.5× their budget. A retrospective Letterboxd snapshot raised that to **0.84**, while time-stamped pre-release Reddit buzz showed little additional value.
+
+[Notebook](code/buzz_to_box_office.ipynb) · [Report (PDF)](docs/report.pdf) · [Slides (PDF)](docs/slides.pdf) · [Reproduce the results](#reproduce-the-results) · [Data and sources](data/README.md)
+
+![Test ROC-AUC by feature block: pre-release blocks reach 0.69-0.71, the retrospective Letterboxd blocks reach 0.79-0.84](figures/fig_headline_auc.png)
+
+## Why it matters
+
+A cinema chain is a retailer: its shelf space is screens and showtimes, and most of its margin comes from concessions sold to the audience a film attracts. Every week it decides which releases get premium screens, how long to hold a film over, and how much food and staff to plan. Those calls are made mostly on budget and studio tracking. This project measures, layer by layer, what text, poster-image and audience-network analytics add on top of the studio facts an exhibitor already has, and separates what is knowable on booking day from what only becomes visible after release.
+
+## Key results
+
+Test set: 895 films released 2019 – mid-2024; models trained on 2,472 films released 2010–2018.
+
+| Feature block | Information | Model (CV-selected) | Test ROC-AUC | Test AUC, LightGBM for every block | Top-20% hit rate |
+|---|---|---|---|---|---|
+| A Studio facts | pre-release | random forest | 0.69 | 0.69 | 63% |
+| B + Star network | pre-release | LightGBM | 0.71 | 0.71 | 61% |
+| C + Poster vision | pre-release | random forest | 0.71 | 0.72 | 60% |
+| D + Letterboxd social signals | retrospective (2026 snapshot) | LightGBM | 0.84 | 0.84 | 70% |
+| D′ D without the three audience-size counts | retrospective (2026 snapshot) | LightGBM | 0.79 | 0.79 | 64% |
+
+*Model selection rule:* for each block, three model types (elastic-net logistic regression, random forest, LightGBM) are tuned by randomised search with 5-fold CV on the training years, and the one with the best **CV** AUC is reported. Test data never influence the choice. The "LightGBM for every block" column holds the model type fixed, so differences between rows come from the features alone. Top-20% hit rate = share of the 20% highest-ranked test films that reached 2.5× budget (base rate 32%; ranking by largest budget gives 39%).
+
+- **Before release, little beyond studio facts helps.** The star network adds a small but reliable +0.02 AUC (95% bootstrap CI 0.00–0.04); poster features add nothing measurable.
+- **Retrospective audience signals carry the predictive power.** The Letterboxd model adds +0.13 AUC over block C (95% CI 0.10–0.16), and +0.08 even without audience-size counts (D′). Because the snapshot postdates the theatrical run, this is not a booking-day forecast; whether first-week Letterboxd signals can help predict weeks 2–4 attendance is the proposed next test.
+- **Pre-release Reddit buzz showed only a small gain** (CV AUC 0.668 → 0.673, SD 0.04) on 650 films in this corpus and validation design.
+- **Budget predicts gross, not the multiple.** With log gross as the target, ranking by budget already finds 71% of the top-20% grossers (pre-release models 72–73%). The models' value is in flagging films that over- or under-perform relative to budget.
+- **Review tone barely separates hits from flops** (36% vs 38% negative reviews); who the audience is matters more than what it writes.
+
+## Audience communities
+
+The co-audience network links two films when the same Letterboxd users log both (40,000 sampled users, cosine similarity, 15 nearest neighbours per film). Louvain community detection (modularity 0.65) finds 11 taste communities whose commercial multiples differ sharply:
+
+![Letterboxd co-audience network of 3,355 films coloured by taste community](figures/fig_network.png)
+
+| Taste community | Films | Hit rate | Median budget | Most-logged examples |
+|---|---|---|---|---|
+| Cultural-moment crossovers | 283 | 66% | $22M | Interstellar, Barbie, Parasite |
+| Indian cinema | 220 | 55% | $7M | Dangal, PK, The Lunchbox |
+| Superhero & franchise | 457 | 54% | $58M | Avengers: Infinity War, Avengers: Endgame, Inside Out |
+| Modern horror | 297 | 52% | $7M | Nope, Pearl, The Conjuring |
+| Korean & East Asian cinema | 225 | 45% | $7M | A Taxi Driver, Silenced, The Gangster, the Cop, the Devil |
+| Mainstream comedy | 190 | 44% | $27M | 21 Jump Street, Ted, Grown Ups |
+| Recent prestige & event films | 363 | 29% | $35M | Oppenheimer, The Batman, Spider-Man: No Way Home |
+| Arthouse (A24-style) | 225 | 26% | $13M | 1917, Bohemian Rhapsody, Uncut Gems |
+| Prestige & awards drama | 484 | 21% | $10M | The Theory of Everything, American Sniper, American Hustle |
+| Sci-fi & action blockbusters | 437 | 21% | $28M | Pacific Rim, Godzilla, Men in Black 3 |
+| French & European cinema | 174 | 14% | $9M | The Count of Monte Cristo, There's Still Tomorrow, A Little Something Extra |
+
+Community names were assigned by inspecting each community's most-logged titles. Films with niche, tightly knit audiences hit more often than crossover films (48% in the lowest participation quintile vs 33% in the highest).
 
 ## Data
 
 | Source | Content | Size |
 |---|---|---|
-| Letterboxd (Hugging Face research datasets) | film engagement counts, ratings, most-liked reviews, user–film diary ratings | 24k English reviews; 36M ratings on the panel films |
-| Reddit-Movie corpus (Pushshift-based, 2018–2022) | time-stamped posts and comments in r/movies and four film subreddits | 971k posts |
-| YouTube trailer comments (Hugging Face) | comments hand-labelled negative / neutral / positive | 6,962 comments |
-| TMDB (+ poster images) | budget, worldwide revenue, genres, cast, release dates | 3,367 theatrical releases, 2010–mid-2024; 3,334 posters |
+| Letterboxd | film engagement, ratings, most-liked reviews, user–film diary ratings | 24k English reviews; 36M ratings on panel films |
+| Reddit-Movie corpus (2018–2022) | time-stamped posts and comments in r/movies and four film subreddits | 971k posts |
+| YouTube trailer comments | comments hand-labelled negative / neutral / positive | 6,962 comments |
+| TMDB (+ posters) | budget, worldwide revenue, genres, cast, release dates | 3,367 releases, 2010 – mid-2024; 3,334 posters |
 
-Outcome: `hit` = worldwide revenue ≥ 2.5 × production budget (38% of films); log gross is used as a robustness check. Train on 2010–2018 releases, test on 2019–mid-2024 releases (cinema-closure months excluded). See `docs/data_description.docx` for variables and cleaning.
+Outcome: `hit` = worldwide revenue ≥ 2.5 × production budget (38% of films). Links, licences, snapshots and which files contain original text: [`data/README.md`](data/README.md). Variables and cleaning: [`docs/data_description.docx`](docs/data_description.docx).
 
 ## Methods
 
-- **Text:** sentiment-model benchmark on labelled comments (VADER, DistilBERT-SST2, Twitter-RoBERTa), RoBERTa scoring of Letterboxd reviews, LDA topics tuned by NPMI coherence, weighted log-odds vocabulary.
-- **Image:** CLIP ViT-B/32 zero-shot poster attributes, colour and complexity features, k-means poster styles.
-- **Network:** Letterboxd co-audience film network with Louvain taste communities and centrality; time-respecting co-star network (PageRank) for star power.
-- **Models:** elastic-net logistic regression, random forest and LightGBM with randomised search and 5-fold CV; cumulative feature-block ablation, paired-bootstrap confidence intervals, permutation importance.
+- **Text:** sentiment-model benchmark on labelled comments (Twitter-RoBERTa macro-F1 0.79 vs DistilBERT-SST2 0.59 and VADER 0.51), RoBERTa scoring of Letterboxd reviews, LDA topics tuned by NPMI coherence, weighted log-odds vocabulary.
+- **Image:** CLIP ViT-B/32 zero-shot poster attributes from eight prompt pairs, colour and complexity features, k-means poster styles.
+- **Network:** Letterboxd co-audience network with Louvain communities, centrality and participation (crossover); a co-star network rebuilt each year from earlier films only, for star power (PageRank).
+- **Models:** three tuned classifiers per feature block, temporal train/test split, CV-based model selection, paired-bootstrap confidence intervals, permutation importance, and robustness checks (log-gross target, Reddit pre-release test with repeated CV).
 
-## Key results (2019–2024 test films)
+## Reproduce the results
 
-| Feature block | Information | Test ROC-AUC | Top-20% hit rate |
-|---|---|---|---|
-| A Studio facts | pre-release | 0.69 | 63% |
-| B + Star network | pre-release | 0.71 | 62% |
-| C + Poster vision | pre-release | 0.71 | 60% |
-| D + Social signals | retrospective (2026 Letterboxd snapshot) | 0.84 | 70% |
+All model results run from the files in this repository (Python 3.13):
 
-Baselines: ranking by largest budget 39%, random 32%.
+```bash
+pip install -r requirements.txt
+```
 
-- Before release, little beyond studio facts helps: the star network adds +0.02 AUC (95% CI 0.00–0.04); poster features add nothing measurable.
-- The retrospective Letterboxd model adds +0.13 AUC (95% CI 0.10–0.16). Because the snapshot postdates the theatrical run, this is not a booking-day forecast; whether first-week Letterboxd signals help predict weeks 2–4 attendance is a proposed next test.
-- Pre-release Reddit buzz showed only a small gain (CV AUC 0.668 → 0.673) in this corpus and validation design.
-- For total gross, budget alone already finds 71% of the top-20% grossers; the models' value is mainly in flagging films that over- or under-perform relative to budget.
+```bash
+python code/reproduce_models.py --quick
+```
+
+Quick mode (about 1 minute) checks data loading, the train/test split and the outputs with a small search; its numbers are approximate. The full run (about 10 minutes) uses the same 25-draw, 5-fold search as the reported results and writes `outputs/model_results.csv`, `outputs/fixed_lightgbm_ablation.csv` and `outputs/summary.txt`:
+
+```bash
+python code/reproduce_models.py
+```
+
+The notebook's Sections 7–8 (open it from `code/` and run from the "## 7. Predictive model" cell) add the gross-target check, the Reddit pre-release test and the figures. Sections 1–6 need the raw dumps (several GB, not included) and keep their executed outputs as a record of how features were built; `code/scripts/` holds those preprocessing steps.
 
 ## Repository layout
 
 ```
 code/buzz_to_box_office.ipynb   main notebook (executed, with outputs)
+code/reproduce_models.py        standalone reproduction of the model results
 code/scripts/                   raw-data collection and preprocessing (01–08b, run in order)
-data/                           film-level modelling dataset, processed text/network data, model outputs
+data/                           modelling dataset, processed text and network data, model outputs
 figures/                        all figures
-docs/                           proposal, data description, written report, slides
+docs/                           proposal, data description, report and slides (+ PDF previews)
 ```
-
-## Reproducing
-
-The raw dumps (several GB) are not included, so notebook Sections 1–6 keep their executed outputs as a record of how features were built (`code/scripts/` documents each step; they write to `data/processed/`).
-
-Sections 7–8 — all models, tuning, ablation, bootstrap intervals, gross-target check and the Reddit pre-release test — run from the files in this repository. Open the notebook from `code/` and run from the "## 7. Predictive model" cell down (about 20 minutes on a laptop):
-
-```bash
-pip install pandas numpy scipy scikit-learn lightgbm matplotlib seaborn
-```
-
-The full pipeline also uses networkx, torch, transformers, vaderSentiment and pyarrow (Python 3.13).
 
 ## Limitations
 
-- The Letterboxd snapshot is post-release and log volume is partly an outcome of the box office, so the 0.84 AUC is retrospective; the pre-release benchmark is 0.71.
+- The Letterboxd snapshot is post-release and log volume is partly an outcome of the box office, so 0.84 is retrospective; the pre-release benchmark is 0.71.
 - TMDB revenue is worldwide and community-edited; Letterboxd users skew young and cinephile; Reddit movie mentions were linked automatically.
+- Topics, communities and poster clusters were fit on all films (unsupervised, without the outcome).
 
 ## Notes
 
-Datasets come from the public sources listed above and remain under their original terms; usernames and account ids were removed. Code and text were developed with AI assistance (Claude); CLIP was used as a zero-shot image model.
+Datasets come from the public sources in [`data/README.md`](data/README.md) and remain under their original terms; usernames and account ids were removed. Code and text were developed with AI assistance (Claude); CLIP was used as a zero-shot image model.

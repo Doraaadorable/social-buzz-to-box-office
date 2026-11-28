@@ -1,0 +1,8 @@
+# Versions used to run code/reproduce_models.py and notebook Sections 7-8 (Python 3.13)
+pandas==3.0.5
+numpy==2.5.3
+scipy==1.18.1
+scikit-learn==1.9.1
+lightgbm==4.7.0
+matplotlib==3.11.2
+seaborn==0.13.2
