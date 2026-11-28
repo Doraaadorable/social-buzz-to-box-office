@@ -1,0 +1,5 @@
+model,thresholds,macro_F1,accuracy
+VADER lexicon (default ±0.05),-0.05 / 0.05,0.507,0.531
+VADER lexicon (tuned),-0.05 / 0.15,0.508,0.531
+DistilBERT SST-2 (tuned neutral band),0.003 / 0.99,0.591,0.599
+"Twitter-RoBERTa (3-class, argmax)",n/a,0.788,0.801
