@@ -2,7 +2,7 @@
 
 Run from the repository root:
     python code/reproduce_models.py --quick   # ~1 min: checks data loading, splits and outputs (numbers are rough)
-    python code/reproduce_models.py           # ~10 min: full tuning, matches the reported results
+    python code/reproduce_models.py           # ~15-20 min: full tuning, matches the reported results
 
 Writes outputs/model_results.csv, outputs/fixed_lightgbm_ablation.csv and outputs/summary.txt.
 """

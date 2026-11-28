@@ -84,7 +84,7 @@ pip install -r requirements.txt
 python code/reproduce_models.py --quick
 ```
 
-Quick mode (about 1 minute) checks data loading, the train/test split and the outputs with a small search; its numbers are approximate. The full run (about 10 minutes) uses the same 25-draw, 5-fold search as the reported results and writes `outputs/model_results.csv`, `outputs/fixed_lightgbm_ablation.csv` and `outputs/summary.txt`:
+Quick mode (about 1 minute) checks data loading, the train/test split and the outputs with a small search; its numbers are approximate. The full run (about 15–20 minutes on a laptop) uses the same 25-draw, 5-fold search as the reported results and writes `outputs/model_results.csv`, `outputs/fixed_lightgbm_ablation.csv` and `outputs/summary.txt`:
 
 ```bash
 python code/reproduce_models.py
