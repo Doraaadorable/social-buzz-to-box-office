@@ -1,0 +1,6 @@
+model,best_params,cv_macro_f1,test_macro_f1,test_accuracy
+TF-IDF + kNN (cosine),"{""n_neighbors"": ""15"", ""weights"": ""distance"", ""min_df"": ""1"", ""ngram_range"": ""(1, 1)"", ""sublinear_tf"": ""True""}",0.3607243458798612,0.2800622533395643,0.415
+TF-IDF + Naive Bayes,"{""alpha"": ""0.05"", ""min_df"": ""2"", ""ngram_range"": ""(1, 1)"", ""sublinear_tf"": ""True""}",0.3346712121741499,0.2667677434624306,0.385
+TF-IDF + Logistic regression,"{""C"": ""3"", ""min_df"": ""1"", ""ngram_range"": ""(1, 1)"", ""sublinear_tf"": ""True""}",0.488970241044698,0.3563069374343884,0.415
+MiniLM embeddings + Logistic regression,"{""C"": 3}",0.5709170825564209,0.4630055364552201,0.495
+Zero-shot NLI (DistilBERT-MNLI),no training,,0.2271627813708468,0.245

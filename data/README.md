@@ -16,15 +16,17 @@ This product uses the TMDB API but is not endorsed or certified by TMDB. Usernam
 
 | File | Contains original text? | Derived from | Description |
 |---|---|---|---|
-| `film_level_dataset.csv` | no (titles only) | TMDB, Letterboxd, posters, reviews | one row per film (3,367); outcome, studio facts, star-network, poster, Letterboxd, review-text and co-audience features; the input for the models |
+| `film_level_dataset.csv` | no (titles only) | TMDB, Letterboxd, posters, reviews | one row per film (3,367); outcome, studio facts, star-network, poster, Letterboxd, review-text, aspect (`asp_*`) and co-audience features; the input for the models |
 | `lb_reviews_scored.csv` | **yes** – Letterboxd review text | Letterboxd reviews (MIT) | 27,965 reviews with VADER and RoBERTa sentiment scores |
 | `reddit_release_window.csv` | **yes** – the sentence around each mention, movie ids masked | Reddit-Movie corpus | 8,868 mentions of panel films from 60 days before to 120 days after release |
 | `yt_trailer_comments_scored.csv` | **yes** – comment text | YouTube trailer comments | 6,962 labelled comments with VADER, DistilBERT-SST2 and RoBERTa scores |
+| `review_sentences_aspects.csv` | **yes** – Letterboxd review sentences | Letterboxd reviews (MIT) | 42,117 English review sentences with predicted aspect, confidence and RoBERTa sentiment |
+| `aspect_labels.csv` | **yes** – Letterboxd review sentences | Letterboxd reviews (MIT); labels generated here | 987 labelled sentences: final primary/secondary aspect, the LLM first-pass label, `label_source` (`llm` or `human`) |
 | `reddit_features.csv` | no | Reddit-Movie corpus | per-film share of voice and sentiment before and after release (650 films) |
 | `coaudience_network_edges.csv` | no | Letterboxd ratings (CC BY-NC 4.0) | film–film edges weighted by audience overlap (42,714) |
 | `lda_topics.csv`, `lda_tuning.csv` | no | generated | LDA topic words, NPMI coherence and the k-selection grid |
-| `sentiment_benchmark.csv`, `model_results.csv`, `model_results_gross.csv` | no | generated | sentiment-model benchmark and model scores by feature block |
+| `sentiment_benchmark.csv`, `model_results.csv`, `model_results_gross.csv`, `model_results_aspects.csv`, `aspect_classifier_results.csv` | no | generated | sentiment-model benchmark, model scores by feature block, aspect-feature test, and aspect-classifier comparison |
 
-The three files marked **yes** redistribute user-written text. Because two of their sources state no licence, check the original terms before reusing them, and remove these files if a source does not allow redistribution; every model result can be reproduced without them from `film_level_dataset.csv`.
+The files marked **yes** redistribute user-written text. Because two of their sources state no licence, check the original terms before reusing them, and remove these files if a source does not allow redistribution; every model result can be reproduced without them from `film_level_dataset.csv`.
 
 Variables, sample definition and cleaning steps: [`docs/data_description.docx`](../docs/data_description.docx).

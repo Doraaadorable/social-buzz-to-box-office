@@ -30,7 +30,7 @@ Test set: 895 films released 2019 – mid-2024; models trained on 2,472 films re
 - **Retrospective audience signals carry the predictive power.** The Letterboxd model adds +0.13 AUC over block C (95% CI 0.10–0.16), and +0.08 even without audience-size counts (D′). Because the snapshot postdates the theatrical run, this is not a booking-day forecast; whether first-week Letterboxd signals can help predict weeks 2–4 attendance is the proposed next test.
 - **Pre-release Reddit buzz showed only a small gain** (CV AUC 0.668 → 0.673, SD 0.04) on 650 films in this corpus and validation design.
 - **Budget predicts gross, not the multiple.** With log gross as the target, ranking by budget already finds 71% of the top-20% grossers (pre-release models 72–73%). The models' value is in flagging films that over- or under-perform relative to budget.
-- **Review tone barely separates hits from flops** (36% vs 38% negative reviews); who the audience is matters more than what it writes.
+- **Review tone barely separates hits from flops** (36% vs 38% negative reviews), but *what* reviews criticise does: an aspect classifier shows hit reviews are far less negative about the plot (see below). These aspect features explain reactions without improving the hit model.
 
 ## Audience communities
 
@@ -54,6 +54,28 @@ The co-audience network links two films when the same Letterboxd users log both 
 
 Community names were assigned by inspecting each community's most-logged titles. Films with niche, tightly knit audiences hit more often than crossover films (48% in the lowest participation quintile vs 33% in the highest).
 
+## What audiences praise or criticise
+
+A star rating says how much people liked a film, not why. Every English Letterboxd review is split into sentences (42,117 sentences on 2,858 films); a classifier tags each sentence with the part of the film it is about (plot, acting, characters, pacing, visuals, music or other), and RoBERTa scores its sentiment.
+
+![Share of review sentences by aspect and net sentiment by aspect, hits vs flops](figures/fig_aspect_hits.png)
+
+- **Plot is where hits and flops part ways.** Plot takes 12.5% of hit-review sentences vs 15.1% for flops, and its net sentiment (% positive − % negative) is −15 vs −26 points.
+- **Visuals are the other clear gap:** +17 vs +9 points. Plot and visuals are the two sentiment gaps that survive a Holm correction across the six aspects; flop reviews also spend more of their sentences on pacing (4.3% vs 3.2%).
+- **The aspects describe, they don't predict.** Adding the twelve aspect features changes test AUC by +0.004 for block C and −0.002 for block D, with both 95% intervals including zero.
+
+**Labels and classifier.** 987 sentences (600 random, about 400 keyword-enriched so that small aspects such as music have examples) were labelled with a seven-category codebook using weak supervision: an LLM labelled 787 training sentences with the codebook, and the classifier was evaluated on 200 hand-labelled sentences. Hyperparameters were tuned with 5-fold CV on the training labels.
+
+| Classifier | CV macro-F1 | Test macro-F1 | Test accuracy |
+|---|---|---|---|
+| MiniLM sentence embeddings + logistic regression (selected) | 0.57 | **0.46** | 0.50 |
+| TF-IDF + logistic regression | 0.49 | 0.36 | 0.42 |
+| TF-IDF + kNN (cosine) | 0.36 | 0.28 | 0.42 |
+| TF-IDF + Naive Bayes | 0.33 | 0.27 | 0.39 |
+| Zero-shot NLI (DistilBERT-MNLI), no training | — | 0.23 | 0.25 |
+
+A macro-F1 of 0.46 makes aspect shares across many sentences informative, not single-sentence labels; characters (F1 0.21) and plot (0.40) are the weakest classes, music (0.67) and other (0.62) the strongest.
+
 ## Data
 
 | Source | Content | Size |
@@ -67,7 +89,7 @@ Outcome: `hit` = worldwide revenue ≥ 2.5 × production budget (38% of films). 
 
 ## Methods
 
-- **Text:** sentiment-model benchmark on labelled comments (Twitter-RoBERTa macro-F1 0.79 vs DistilBERT-SST2 0.59 and VADER 0.51), RoBERTa scoring of Letterboxd reviews, LDA topics tuned by NPMI coherence, weighted log-odds vocabulary.
+- **Text:** sentiment-model benchmark on labelled comments (Twitter-RoBERTa macro-F1 0.79 vs DistilBERT-SST2 0.59 and VADER 0.51), RoBERTa scoring of Letterboxd reviews, an aspect classifier for review sentences (TF-IDF kNN / Naive Bayes / logistic regression vs MiniLM embeddings, selected by CV macro-F1), LDA topics tuned by NPMI coherence, weighted log-odds vocabulary.
 - **Image:** CLIP ViT-B/32 zero-shot poster attributes from eight prompt pairs, colour and complexity features, k-means poster styles.
 - **Network:** Letterboxd co-audience network with Louvain communities, centrality and participation (crossover); a co-star network rebuilt each year from earlier films only, for star power (PageRank).
 - **Models:** three tuned classifiers per feature block, temporal train/test split, CV-based model selection, paired-bootstrap confidence intervals, permutation importance, and robustness checks (log-gross target, Reddit pre-release test with repeated CV).
@@ -90,7 +112,7 @@ Quick mode (about 1 minute) checks data loading, the train/test split and the ou
 python code/reproduce_models.py
 ```
 
-The notebook's Sections 7–8 (open it from `code/` and run from the "## 7. Predictive model" cell) add the gross-target check, the Reddit pre-release test and the figures. Sections 1–6 need the raw dumps (several GB, not included) and keep their executed outputs as a record of how features were built; `code/scripts/` holds those preprocessing steps.
+The notebook's Sections 7–8 (open it from `code/` and run from the "## 7. Predictive model" cell) add the gross-target check, the Reddit pre-release test, the aspect-feature test and the figures. The aspect classifier itself (`code/scripts/09_aspect_classifier.py`, notebook Section 4.7) needs the raw review sentences and sentence embeddings, so its executed outputs are kept in the notebook and `data/`. Sections 1–6 need the raw dumps (several GB, not included) and keep their executed outputs as a record of how features were built; `code/scripts/` holds those preprocessing steps.
 
 ## Repository layout
 
