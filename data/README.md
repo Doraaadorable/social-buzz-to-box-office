@@ -25,7 +25,7 @@ This product uses the TMDB API but is not endorsed or certified by TMDB. Usernam
 | `reddit_features.csv` | no | Reddit-Movie corpus | per-film share of voice and sentiment before and after release (650 films) |
 | `coaudience_network_edges.csv` | no | Letterboxd ratings (CC BY-NC 4.0) | film–film edges weighted by audience overlap (42,714) |
 | `lda_topics.csv`, `lda_tuning.csv` | no | generated | LDA topic words, NPMI coherence and the k-selection grid |
-| `sentiment_benchmark.csv`, `model_results.csv`, `model_results_gross.csv`, `model_results_aspects.csv`, `aspect_classifier_results.csv` | no | generated | sentiment-model benchmark, model scores by feature block, aspect-feature test, and aspect-classifier comparison |
+| `sentiment_benchmark.csv`, `model_results.csv`, `model_results_gross.csv`, `model_results_aspects.csv`, `aspect_classifier_results.csv`, `model_results_further_checks.csv` | no | generated | sentiment-model benchmark, model scores by feature block, aspect-feature test, aspect-classifier comparison, and further checks (sentiment baseline, neural network, text models) |
 
 The files marked **yes** redistribute user-written text. Because two of their sources state no licence, check the original terms before reusing them, and remove these files if a source does not allow redistribution; every model result can be reproduced without them from `film_level_dataset.csv`.
 

@@ -2,7 +2,7 @@
 
 **Can social signals improve cinema programming decisions?**
 
-Across 3,367 theatrical releases, models using only pre-release information reached **0.71 ROC-AUC** in predicting which films earn at least 2.5× their budget. A retrospective Letterboxd snapshot raised that to **0.84**, while time-stamped pre-release Reddit buzz showed little additional value.
+Across 3,367 theatrical releases, models using only pre-release information reached **0.71 ROC-AUC** in predicting which films earn at least 2.5× their budget. A retrospective Letterboxd snapshot raised that to **0.84**, while time-stamped pre-release Reddit buzz showed little additional value. Review sentiment alone predicts hits barely better than chance (0.54); what reviews talk about carries more signal than how positive they are (0.64 from the review text itself).
 
 [Notebook](code/buzz_to_box_office.ipynb) · [Report (PDF)](docs/report.pdf) · [Slides (PDF)](docs/slides.pdf) · [Reproduce the results](#reproduce-the-results) · [Data and sources](data/README.md)
 
@@ -31,6 +31,7 @@ Test set: 895 films released 2019 – mid-2024; models trained on 2,472 films re
 - **Pre-release Reddit buzz showed only a small gain** (CV AUC 0.668 → 0.673, SD 0.04) on 650 films in this corpus and validation design.
 - **Budget predicts gross, not the multiple.** With log gross as the target, ranking by budget already finds 71% of the top-20% grossers (pre-release models 72–73%). The models' value is in flagging films that over- or under-perform relative to budget.
 - **Review tone barely separates hits from flops** (36% vs 38% negative reviews), but *what* reviews criticise does: an aspect classifier shows hit reviews are far less negative about the plot (see below). These aspect features explain reactions without improving the hit model.
+- **Tree models beat a neural network, and review text beats sentiment** (see [Further checks](#further-checks-sentiment-baseline-neural-network-and-text-models)).
 
 ## Audience communities
 
@@ -76,6 +77,26 @@ A star rating says how much people liked a film, not why. Every English Letterbo
 
 A macro-F1 of 0.46 makes aspect shares across many sentences informative, not single-sentence labels; characters (F1 0.21) and plot (0.40) are the weakest classes, music (0.67) and other (0.62) the strongest.
 
+## Further checks: sentiment baseline, neural network and text models
+
+Three further checks use the same temporal split, 25-draw randomised search, 5-fold CV and paired bootstrap as the main models.
+
+| Model | Features | Test ROC-AUC (95% CI) |
+|---|---|---|
+| Logistic regression | Review sentiment scores only (RoBERTa, VADER) | 0.544 (0.502–0.584) |
+| Random forest | Sentiment + aspect sentiment | 0.545 (0.506–0.591) |
+| Logistic regression | Review text, TF-IDF | **0.642** (0.600–0.679) |
+| Logistic regression | Review text, MiniLM sentence embeddings | 0.631 (0.591–0.668) |
+| Feed-forward neural network | Review text, MiniLM sentence embeddings | 0.614 |
+| Logistic regression | Studio facts + review embeddings | 0.710 |
+| Feed-forward neural network | Blocks A / B / C / D / D′ | 0.698 / 0.706 / 0.710 / 0.803 / 0.733 |
+
+- **Sentiment alone is close to a coin flip**, far below studio facts (0.692).
+- **The review text itself beats sentiment** by 0.096 (TF-IDF, 95% CI 0.050–0.144) and 0.087 (MiniLM, CI 0.037–0.134): what reviewers write about matters more than how positive they are.
+- **On top of studio facts, review text adds only 0.018** (CI −0.015 to 0.050), because it largely repeats information such as genre.
+- **A feed-forward neural network** (multilayer perceptron tuned over layer sizes, L2 penalty, learning rate and batch size) matches the other models before release but trails LightGBM after release (0.803 vs 0.839 for D, 0.733 vs 0.795 for D′) and never has the best CV score: with 2,472 training films and tabular features, tree models fit better.
+- Like block D, the text models use the 2026 reviews and are retrospective.
+
 ## Data
 
 | Source | Content | Size |
@@ -92,7 +113,7 @@ Outcome: `hit` = worldwide revenue ≥ 2.5 × production budget (38% of films). 
 - **Text:** sentiment-model benchmark on labelled comments (Twitter-RoBERTa macro-F1 0.79 vs DistilBERT-SST2 0.59 and VADER 0.51), RoBERTa scoring of Letterboxd reviews, an aspect classifier for review sentences (TF-IDF kNN / Naive Bayes / logistic regression vs MiniLM embeddings, selected by CV macro-F1), LDA topics tuned by NPMI coherence, weighted log-odds vocabulary.
 - **Image:** CLIP ViT-B/32 zero-shot poster attributes from eight prompt pairs, colour and complexity features, k-means poster styles.
 - **Network:** Letterboxd co-audience network with Louvain communities, centrality and participation (crossover); a co-star network rebuilt each year from earlier films only, for star power (PageRank).
-- **Models:** three tuned classifiers per feature block, temporal train/test split, CV-based model selection, paired-bootstrap confidence intervals, permutation importance, and robustness checks (log-gross target, Reddit pre-release test with repeated CV).
+- **Models:** three tuned classifiers per feature block, temporal train/test split, CV-based model selection, paired-bootstrap confidence intervals, permutation importance, and robustness checks (log-gross target, Reddit pre-release test with repeated CV); further checks with a sentiment-only baseline, a feed-forward neural network on every block, and film-level text models (TF-IDF and MiniLM embeddings).
 
 ## Reproduce the results
 
@@ -112,6 +133,16 @@ Quick mode (about 1 minute) checks data loading, the train/test split and the ou
 python code/reproduce_models.py
 ```
 
+The further checks (sentiment baseline, neural network, text models) run from `data/` as well; the first script embeds 23,840 reviews with MiniLM (about 5 minutes on a laptop CPU, needs `torch` and `transformers`) and takes about 30 minutes in total:
+
+```bash
+python code/scripts/10_baselines_nn_text.py data outputs/further_checks
+```
+
+```bash
+python code/scripts/10b_bootstrap.py data outputs/further_checks
+```
+
 The notebook's Sections 7–8 (open it from `code/` and run from the "## 7. Predictive model" cell) add the gross-target check, the Reddit pre-release test, the aspect-feature test and the figures. The aspect classifier itself (`code/scripts/09_aspect_classifier.py`, notebook Section 4.7) needs the raw review sentences and sentence embeddings, so its executed outputs are kept in the notebook and `data/`. Sections 1–6 need the raw dumps (several GB, not included) and keep their executed outputs as a record of how features were built; `code/scripts/` holds those preprocessing steps.
 
 ## Repository layout
@@ -119,7 +150,7 @@ The notebook's Sections 7–8 (open it from `code/` and run from the "## 7. Pred
 ```
 code/buzz_to_box_office.ipynb   main notebook (executed, with outputs)
 code/reproduce_models.py        standalone reproduction of the model results
-code/scripts/                   raw-data collection and preprocessing (01–08b, run in order)
+code/scripts/                   raw-data collection and preprocessing (01–09), further checks (10, 10b)
 data/                           modelling dataset, processed text and network data, model outputs
 figures/                        all figures
 docs/                           proposal, data description, report and slides (+ PDF previews)
